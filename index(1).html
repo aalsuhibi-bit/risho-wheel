@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="ar">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>عجلة الحظ - كوفي ريشو</title>
+  <style>
+    body{font-family:'Tajawal',Arial,sans-serif;direction:rtl;text-align:center;padding:30px;background:#fef9f5;color:#3e2f2f}
+    .wheel-wrap{max-width:480px;margin:20px auto;position:relative}
+    #wheel{width:420px;height:420px;border-radius:50%;overflow:hidden;border:8px solid #fff;box-shadow:0 6px 18px rgba(0,0,0,0.12);margin:auto;position:relative;transition:transform 6s cubic-bezier(.25,.9,.1,1)}
+    .segment{position:absolute;width:50%;height:50%;top:50%;left:50%;transform-origin:0 0;background:#eee;border-right:1px solid rgba(0,0,0,0.06);display:flex;align-items:center;justify-content:flex-end;padding-right:10px;font-weight:600;font-size:16px}
+    #spinBtn{display:block;margin:18px auto;padding:12px 22px;font-size:18px;border:none;border-radius:8px;cursor:pointer;background:#8b5e3c;color:#fff;transition:.3s}
+    #spinBtn:hover{background:#a6734c}
+    #message{margin-top:16px;font-weight:700;font-size:20px}
+    #pointer{width:0;height:0;border-left:18px solid transparent;border-right:18px solid transparent;border-bottom:26px solid #e53935;position:relative;left:50%;transform:translateX(-50%);margin-top:-14px}
+  </style>
+</head>
+<body>
+  <h1>🎉 عجلة الحظ - كوفي ريشو 🎉</h1>
+  <p id="subtitle">جرب حظك! فرصة واحدة لكل زائر 🍀</p>
+
+  <div class="wheel-wrap">
+    <div id="pointer"></div>
+    <div id="wheel"></div>
+  </div>
+
+  <button id="spinBtn">🎯 ادفع العجلة</button>
+  <div id="message"></div>
+
+  <script>
+    const prizes = ['قهوة مجانية ☕','حلا مجاني 🍰','حظ أوفر المرة الجاية 😅'];
+    const wheel = document.getElementById('wheel');
+    const segAngle = 360 / prizes.length;
+
+    // رسم العجلة
+    prizes.forEach((text,i)=>{
+      const seg=document.createElement('div');
+      seg.className='segment';
+      seg.style.transform=`rotate(${i*segAngle}deg) skewY(${90-segAngle}deg)`;
+      seg.style.background=`hsl(${i*(360/prizes.length)} 60% 80%)`;
+      seg.textContent=text;
+      wheel.appendChild(seg);
+    });
+
+    const SPIN_KEY='risho_spin_done';
+    const spinBtn=document.getElementById('spinBtn');
+    const msg=document.getElementById('message');
+
+    function hasAlreadySpun(){return !!localStorage.getItem(SPIN_KEY);}
+    function setSpun(result){localStorage.setItem(SPIN_KEY,JSON.stringify({when:new Date().toISOString(),prize:result}));}
+
+    if(hasAlreadySpun()){
+      spinBtn.disabled=true;
+      spinBtn.textContent='تمت المشاركة مسبقاً';
+      const prev=JSON.parse(localStorage.getItem(SPIN_KEY));
+      msg.textContent=`سبق وفزت بـ ${prev.prize} 🎁`;
+    }
+
+    function spinWheel(){
+      if(hasAlreadySpun())return;
+      spinBtn.disabled=true;
+      spinBtn.textContent='...يتم الدوران';
+
+      // زاوية عشوائية حقيقية
+      const winnerIndex=Math.floor(Math.random()*prizes.length);
+      const randomOffset=Math.random()*segAngle; // عشوائي داخل القسم
+      const stopAngle=360*5 + winnerIndex*segAngle + randomOffset - 9;
+
+      wheel.style.transform=`rotate(-${stopAngle}deg)`;
+      wheel.addEventListener('transitionend',function handler(){
+        wheel.removeEventListener('transitionend',handler);
+        const prize=prizes[winnerIndex];
+        msg.textContent=`مبروك! ربحت: ${prize} 🎊`;
+        setSpun(prize);
+        spinBtn.textContent='تمت المشاركة';
+      });
+    }
+
+    spinBtn.addEventListener('click',spinWheel);
+  </script>
+</body>
+</html>
